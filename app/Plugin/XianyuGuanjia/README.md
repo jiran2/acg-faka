@@ -69,3 +69,24 @@ query 带 `mch_id/timestamp/sign`，body 原样 JSON（空 body 兼容 `{}` / �
 - 插件目录独立，acg-faka 一键升级不会覆盖；升级后确认 `Config/Config.php` 里 `STATUS` 仍为 1
 - 订单落库使用 `order.request_no = 闲管家订单号` 做幂等，重复请求不会重复下单
 - 本插件不注册任何 Hook，纯路由实现 → 不受“本地插件 Hook 不注册”问题影响
+
+## 六、部署流程（服务器不碰 git，仓库只当代码备份）
+
+开发在本地仓库 `D:\ds\kss\acg-faka`（分支 `feature/xianyu-guanjia`），推送后从本地部署到服务器：
+
+````bash
+# 1) 本地：改完代码，提交并推送（GitHub 走 443，本地 ~/.ssh/config 已配）
+cd D:\ds\kss\acg-faka
+git add app/Plugin/XianyuGuanjia
+git commit -m "feat: xxx"
+git push
+
+# 2) 部署到服务器（备份旧版本 → 覆盖 → 语法检查 → reload php-fpm）
+python D:\ds\kss\tools\deploy_plugin.py --src patch/xgj --dst /var/www/acg-faka/app/Plugin/XianyuGuanjia --enable
+````
+
+部署脚本要点：
+- 默认**不覆盖** `Config/Config.php`（保留服务器上的密钥/开关配置），需要覆盖时加 `--with-config`；
+- 每次部署自动备份为 `<dst>.bak-时间戳`，只保留最近 3 份；
+- 部署后自动 `php -l` 语法检查并 reload `php8.5-fpm`；
+- `--enable` 会把 `STATUS` 置 1。
